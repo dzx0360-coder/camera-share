@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Camera Share</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    video { width: 80%; max-width: 500px; border-radius: 10px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h2>📷 Live Camera Sharing</h2>
+  <p>Click "Start Camera" and share your ID with the other person.</p>
+
+  <button id="startBtn">Start Camera</button>
+  <br><br>
+  <video id="myVideo" autoplay muted playsinline></video>
+  <video id="remoteVideo" autoplay playsinline></video>
+
+  <p>Your ID: <span id="myId">...</span></p>
+  <input id="otherId" placeholder="Enter other person's ID">
+  <button id="callBtn">Call</button>
+
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script>
+    const myVideo = document.getElementById('myVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const startBtn = document.getElementById('startBtn');
+    const callBtn = document.getElementById('callBtn');
+    const otherIdInput = document.getElementById('otherId');
+    const myIdSpan = document.getElementById('myId');
+
+    let peer, stream;
+
+    startBtn.onclick = async () => {
+      // Start PeerJS connection
+      peer = new Peer();
+      peer.on('open', id => { myIdSpan.textContent = id; });
+
+      // Get user camera
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      myVideo.srcObject = stream;
+
+      // Answer calls
+      peer.on('call', call => {
+        call.answer(stream);
+        call.on('stream', remoteStream => {
+          remoteVideo.srcObject = remoteStream;
+        });
+      });
+    };
+
+    callBtn.onclick = () => {
+      const call = peer.call(otherIdInput.value, stream);
+      call.on('stream', remoteStream => {
+        remoteVideo.srcObject = remoteStream;
+      });
+    };
+  </script>
+</body>
+</html>
